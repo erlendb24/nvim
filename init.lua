@@ -22,6 +22,7 @@ vim.opt.rtp:prepend(lazypath)
 
 vim.g.mapleader = ' '
 vim.g.maplocalleader = ' '
+vim.g["conjure#extract#tree_sitter#enabled"] = false
 
 require('lazy').setup({
 
@@ -41,7 +42,7 @@ require('lazy').setup({
 	'nvim-treesitter/nvim-treesitter',
 	 build = ':TSUpdate',
 	 opts = {
-	     ensure_installed = { 'c', 'cpp', 'lua', 'markdown', 'markdown_inline', 'scala', 'java' },
+	     ensure_installed = { 'c', 'cpp', 'lua', 'markdown', 'markdown_inline', 'scala', 'java', 'scheme', 'racket'},
 	     highlight = { enable = true },
 	 },
 
@@ -115,6 +116,18 @@ require('lazy').setup({
         opts = {},
     },
     {
+	    "Olical/conjure",
+	    ft = { "racket", "scheme" },
+	    lazy = true,
+	    init = function()
+            vim.g["conjure#mapping#doc_word"] = false
+            vim.g["conjure#extract#tree_sitter#enabled"] = false
+            vim.g["conjure#client#scheme#stdio#command"] = "racket"
+            vim.g["conjure#client#scheme#stdio#prompt_pattern"] = "> "
+            vim.g["conjure#filetype#scheme"] = "conjure.client.scheme.stdio"
+	    end,
+    },
+    {
       "scalameta/nvim-metals",
       ft = { "scala", "sbt", "java" },
       opts = function()
@@ -177,18 +190,30 @@ require('lazy').setup({
       -- end
     },
 
+    -- {
+    --   'sainnhe/everforest',
+    --   lazy = false,
+    --   priority = 1000,
+    --   config = function()
+    --     vim.g.everforest_background = 'hard'
+    --     vim.g.everforest_disable_italic_comment = 1
+    --     vim.cmd.colorscheme('everforest')
+    --     vim.api.nvim_set_hl(0, "Normal", { bg = "none" })
+    --     vim.api.nvim_set_hl(0, "NormalFloat", { bg = "none" })
+    --     vim.api.nvim_set_hl(0, "NormalNC", { bg = "none" })
+    --   end
+    -- },
     {
-      'sainnhe/everforest',
-      lazy = false,
-      priority = 1000,
-      config = function()
-        -- Optionally configure and load the colorscheme
-        -- directly inside the plugin declaration.
-        vim.g.everforest_enable_italic = true
-        vim.cmd.colorscheme('everforest')
-      end
+        'sainnhe/gruvbox-material',
+        lazy = false,
+        priority = 1000,
+        config = function()
+            vim.g.gruvbox_material_background = 'hard'
+            vim.g.gruvbox_material_foreground = 'original'
+            vim.g.gruvbox_material_disable_italic_comment = 1
+            vim.cmd.colorscheme('gruvbox-material')
+        end
     },
-
     {
         'tpope/vim-fugitive'
     },
@@ -242,3 +267,5 @@ require('lazy').setup({
     )
 vim.cmd.source("~/.config/nvim/conf.lua")
 vim.lsp.enable('clangd')
+vim.lsp.enable('racket_langserver')
+vim.env.MANPATH = "/Users/erlendbleivik/man:" .. (vim.env.MANPATH or "")

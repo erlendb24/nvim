@@ -216,6 +216,57 @@ if not (dap_ok and dap_ui_ok) then
   return
 end
  
+vim.api.nvim_create_user_command('Lman', function(opts)
+    local word = opts.args
+    if word == "" then
+        word = vim.fn.expand("<cword>")
+    end
+
+    -- 1. Husk å sjekke at stien din stemmer:
+    local base_dir = "/Users/erlendbleivik/man"
+
+    -- 2. Finn riktig Linux-fil
+    local handle = io.popen('find "' .. base_dir .. '" -type f -name "' .. word .. '.[1-8]*" | head -n 1')
+    local file_path = handle:read("*a"):gsub("%s+", "")
+    handle:close()
+
+    if file_path == "" then
+        print("Kunne ikke finne Linux-manualen for: " .. word)
+        return
+    end
+
+    -- 3. Åpne et nytt vertikalt vindu
+    vim.cmd('vnew')
+    local buf = vim.api.nvim_get_current_buf()
+
+    -- 4. Generer tradisjonell man-tekst (vi fjerner ANSI og bruker standard groff-formatering)
+    local cmd = 'groff -t -Tutf8 -mandoc -mtty-char "' .. file_path .. '"'
+    local lines = {}
+    local p = io.popen(cmd)
+    for line in p:lines() do
+        table.insert(lines, line)
+    end
+    p:close()
+
+    -- 5. Skriv linjene til bufferen
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+
+    -- 6. Tving Neovims innebygde man-sider-plugin til å rense og fargelegge bufferen
+    vim.bo[buf].filetype = 'man'
+    
+    -- Kjører Neovims skjulte rense-kommando som gjør fet/understreket tekst om til farger
+    vim.cmd('silent! Man!')
+
+    -- 7. Lås bufferen så den ikke kan redigeres ved et uhell
+    vim.bo[buf].buftype = 'nofile'
+    vim.bo[buf].bufhidden = 'hide'
+    vim.bo[buf].swapfile = false
+    vim.bo[buf].modifiable = false
+end, { nargs = '?' })
+
+-- Snarvei: Trykk <leader>m over et ord for å kjøre kommandoen
+vim.keymap.set('n', '<leader>m', ':Lman<CR>', { silent = true })
+
 vim.fn.sign_define('DapBreakpoint', { text = '🐞' })
  
 -- Start debugging session
@@ -246,6 +297,40 @@ vim.keymap.set("n", "<localleader>de", function()
   require("notify")("Debugger session ended", "warn")
 end)
 
-vim.api.nvim_set_hl(0, "Normal", { bg = "none" })
-vim.api.nvim_set_hl(0, "NormalFloat", { bg = "none" })
-vim.api.nvim_set_hl(0, "NormalNC", { bg = "none" })
+-- vim.api.nvim_set_hl(0, "Normal", { bg = "none" })
+-- vim.api.nvim_set_hl(0, "NormalFloat", { bg = "none" })
+-- vim.api.nvim_set_hl(0, "NormalNC", { bg = "none" })
+-- vim.api.nvim_set_hl(0, "LineNrAbove", { fg = "#54546d" })
+-- vim.api.nvim_set_hl(0, "LineNrBelow", { fg = "#54546d" })
+-- vim.api.nvim_set_hl(0, "LineNr", { fg = "#727169" })
+-- vim.api.nvim_set_hl(0, "GitSignsAdd", { fg = "#76946a", bg = "none" })
+-- vim.api.nvim_set_hl(0, "GitSignsChange", { fg = "#7a9ec2", bg = "none" })
+-- vim.api.nvim_set_hl(0, "GitSignsDelete", { fg = "#c34043", bg = "none" })
+-- vim.api.nvim_set_hl(0, "SignColumn", { bg = "#1f1f28" })
+vim.g.gruvbox_material_background = 'hard'
+vim.g.gruvbox_material_foreground = 'original'
+
+vim.api.nvim_create_autocmd("LspAttach", {
+  callback = function(args)
+    vim.keymap.set("n", "K", vim.lsp.buf.hover, { buffer = args.buf, silent = true })
+  end,
+})
+vim.api.nvim_create_autocmd("FileType", {
+    pattern = { "racket", "scheme" },
+    callback = function()
+        vim.keymap.set("n", "<localleader>rs", function()
+            require("conjure.client")["restart"]()
+        end, { buffer = true, desc = "Restart Conjure REPL" })
+    end,
+})
+
+vim.api.nvim_create_autocmd("FileType", {
+    pattern = "racket",
+    callback = function()
+        vim.defer_fn(function()
+            vim.keymap.set("n", "<localleader>eb", function()
+                vim.cmd("split | terminal racket " .. vim.fn.expand("%"))
+            end, { buffer = true, desc = "Run racket file", nowait = true })
+        end, 150)
+    end,
+})
