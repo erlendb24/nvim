@@ -24,6 +24,7 @@ vim.g.mapleader = ' '
 vim.g.maplocalleader = ' '
 vim.g["conjure#extract#tree_sitter#enabled"] = false
 
+
 require('lazy').setup({
 
     { -- Adds git related signs to the gutter, as well as utilities for managing changes
@@ -70,7 +71,24 @@ require('lazy').setup({
     {
         'Zane-/cder.nvim',
     },
-
+    {
+        "mrjones2014/smart-splits.nvim",
+        lazy = false,
+        config = function()
+            local ss = require("smart-splits")
+            ss.setup({})
+            vim.keymap.set("n", "<A-h>", ss.resize_left)
+            vim.keymap.set("n", "<A-j>", ss.resize_down)
+            vim.keymap.set("n", "<A-k>", ss.resize_up)
+            vim.keymap.set("n", "<A-l>", ss.resize_right)
+        end,
+    },
+    {
+        'baggiponte/rex-navigator.nvim',
+        main = 'rex-navigator',
+        lazy = false,
+        opts = {}
+    },
     {
         "ibhagwan/fzf-lua",
         dependencies = { "nvim-tree/nvim-web-devicons" },

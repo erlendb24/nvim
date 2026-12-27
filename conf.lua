@@ -70,15 +70,40 @@ vim.api.nvim_create_autocmd('FileType', {
     command = "TSEnable highlight"
 })
 
+vim.api.nvim_create_autocmd({ "VimEnter", "VimResume" }, {
+  callback = function()
+    io.stdout:write("\x1b]1337;SetUserVar=IS_NVIM=MQo\007")
+  end,
+})
+vim.api.nvim_create_autocmd({ "VimLeave", "VimSuspend" }, {
+  callback = function()
+    io.stdout:write("\x1b]1337;SetUserVar=IS_NVIM\007")
+  end,
+})
 
 -- Clear highlights on search when pressing <Esc> in normal mode
 vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>')
 
 --  Use CTRL+<hjkl> to switch between windows
-vim.keymap.set('n', '<C-h>', '<C-w><C-h>', { desc = 'Move focus to the left window' })
-vim.keymap.set('n', '<C-l>', '<C-w><C-l>', { desc = 'Move focus to the right window' })
-vim.keymap.set('n', '<C-j>', '<C-w><C-j>', { desc = 'Move focus to the lower window' })
-vim.keymap.set('n', '<C-k>', '<C-w><C-k>', { desc = 'Move focus to the upper window' })
+local function move(vim_dir, kitty_dir)
+  return function()
+    local win = vim.api.nvim_get_current_win()
+    vim.cmd('wincmd ' .. vim_dir)
+    -- if the window didn't change, we were at the edge: hand off to kitty
+    if vim.api.nvim_get_current_win() == win and vim.env.KITTY_LISTEN_ON then
+      vim.system({
+        'kitten', '@', '--to', vim.env.KITTY_LISTEN_ON,
+        'focus-window', '--match', 'neighbor:' .. kitty_dir,
+      })
+    end
+  end
+end
+
+vim.keymap.set('n', '<C-h>', move('h', 'left'),   { desc = 'Move focus to the left window' })
+vim.keymap.set('n', '<C-j>', move('j', 'bottom'), { desc = 'Move focus to the lower window' })
+vim.keymap.set('n', '<C-k>', move('k', 'top'),    { desc = 'Move focus to the upper window' })
+vim.keymap.set('n', '<C-l>', move('l', 'right'),  { desc = 'Move focus to the right window' })
+
 
 vim.keymap.set('n', '<leader>j', "<cmd>tabnext<CR>", { desc = 'Go to next tab' })
 vim.keymap.set('n', '<leader>k', "<cmd>tabprev<CR>", { desc = 'Go to previous tab' })
